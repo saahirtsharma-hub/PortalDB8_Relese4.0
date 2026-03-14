@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Windows 10 Portal - New Zealand Edition</title>
+    <style>
+        /* 
+           ================================================================
+           1. CORE SYSTEM VARIABLES & UI RESET (LINES 1-60)
+           ================================================================
+        */
+        :root {
+            --win-accent: #0078D7;
+            --win-glass: rgba(20, 20, 20, 0.82);
+            --win-sidebar: rgba(0, 0, 0, 0.35);
+            --win-border: rgba(255, 255, 255, 0.12);
+            --win-hover: rgba(255, 255, 255, 0.1);
+            --win-danger: #E81123;
+            --font-main: 'Segoe UI', 'Frutiger', 'Dejavu Sans', Arial, sans-serif;
+            --tile-size: 110px;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            outline: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: var(--font-main);
+            color: white;
+            background-color: #000;
+        }
+
+        /* 
+           ================================================================
+           2. DESKTOP & NZ BACKGROUND ENGINE (LINES 61-120)
+           ================================================================
+        */
+        #desktop-environment {
+            position: relative;
+            height: 100vh;
+            width: 100vw;
+            /* Official Windows 10 Wharariki Beach Background */
+            background-image: url('https://i.imgur.com');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            transition: filter 0.3s ease;
+        }
+
+        #desktop-environment.blurred {
+            filter: blur(5px) brightness(0.8);
+        }
+
+        /* 
+           ================================================================
+           3. TASKBAR & SYSTEM CLOCK (LINES 121-200)
+           ================================================================
+        */
+        #taskbar {
+            height: 40px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(25px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 99999;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .taskbar-left {
+            display: flex;
+            height: 100%;
+        }
+
+        #start-trigger {
+            width: 48px;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        #start-trigger:hover {
+            background: var(--win-hover);
+        }
+
+        #start-trigger svg {
+            width: 18px;
+            fill: white;
+        }
+
+        .system-tray {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            cursor: default;
+            font-size: 12px;
+            transition: background 0.2s;
+        }
+
+        .system-tray:hover {
+            background: var(--win-hover);
+        }
+
+        .clock-stack {
+            text-align: right;
+            line-height: 1.1;
+        }
+
+        /* 
+           ================================================================
+           4. START MENU ARCHITECTURE (LINES 201-350)
+           ================================================================
+        */
+        #portal-start-menu {
+            position: absolute;
+            bottom: 40px;
+            left: 0;
+            width: 680px;
+            height: 600px;
+            background: var(--win-glass);
+            backdrop-filter: blur(40px) saturate(180%);
+            border: 1px solid var(--win-border);
+            display: none;
+            flex-direction: row;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            z-index: 99998;
+            animation: startAppear 0.25s cubic-bezier(0, 0, 0.1, 1);
+            transform-origin: bottom left;
+        }
+
+        @keyframes startAppear {
+            from { transform: scale(0.95) translateY(20px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .menu-sidebar {
+            width: 260px;
+            background: var(--win-sidebar);
+            display: flex;
+            flex-direction: column;
+            padding: 15px 0;
+        }
+
+        .section-label {
+            padding: 10px 25px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #888;
+            letter-spacing: 0.8px;
+        }
+
+        .nav-item {
+            padding: 14px 25px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            border-left: 4px solid transparent;
+            transition: 0.1s;
+        }
+
+        .nav-item:hover {
+            background: var(--win-hover);
+            border-left-color: var(--win-accent);
+        }
+
+        .nav-item .icon {
+            margin-right: 18px;
+            width: 22px;
+            font-style: normal;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        /* 
+           ================================================================
+           5. TILE GRID & PORTAL ENGINE (LINES 351-450)
+           ================================================================
+        */
+        .portal-grid-container {
+            flex: 1;
+            padding: 35px;
+            overflow-y: auto;
+        }
+
+        .portal-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .portal-tile {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: var(--win-accent);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.1s, outline 0.1s;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+        }
+
+        .portal-tile:hover {
+            outline: 2px solid rgba(255, 255, 255, 0.45);
+            transform: scale(0.98);
+        }
+
+        .portal-tile:active {
+            transform: scale(0.94);
+        }
+
+        .tile-graphic {
+            font-size: 34px;
+            margin-bottom: 10px;
+        }
+
+        .tile-caption {
+            font-size: 12px;
+            text-align: center;
+            padding: 0 10px;
+            font-weight: 400;
+        }
+
+        /* 
+           ================================================================
+           6. DELETE MODE STYLING (LINES 451-510)
+           ================================================================
+        */
+        .is-deleting .portal-tile {
+            background: var(--win-danger) !important;
+            animation: shakeTile 0.35s infinite ease-in-out;
+        }
+
+        @keyframes shakeTile {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(1.5deg); }
+            75% { transform: rotate(-1.5deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .delete-overlay {
+            position: absolute;
+            top: 5px;
+            right: 8px;
+            font-weight: 900;
+            font-size: 16px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="desktop-environment">
+    
+    <!-- Start Menu -->
+    <div id="portal-start-menu">
+        <div class="menu-sidebar">
+            <div class="section-label">Portal Manager</div>
+            
+            <div class="nav-item" onclick="PortalOS.createLink()">
+                <span class="icon">➕</span> <span>1. Create Website</span>
+            </div>
+
+            <div class="nav-item" onclick="PortalOS.purgeAll()">
+                <span class="icon">🗑️</span> <span>2. Delete All</span>
+            </div>
+
+            <div class="nav-item" onclick="PortalOS.toggleDeleteMode()">
+                <span class="icon">⚠️</span> <span id="del-text">3. Delete Mode: OFF</span>
+            </div>
+
+            <div class="nav-item" onclick="PortalOS.showList()">
+                <span class="icon">📄</span> <span>4. Show Websites</span>
+            </div>
+
+            <div style="margin-top: auto; padding: 25px; font-size: 10px; color: #666;">
+                Portal OS Build 10.0.500<br>Background: Wharariki, NZ
+            </div>
+        </div>
+
+        <div class="portal-grid-container">
+            <div class="section-label" style="padding-left: 0;">Productivity</div>
+            <div class="portal-grid" id="website-grid">
+                <!-- Portal Tiles will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Taskbar -->
+    <div id="taskbar">
+        <div class="taskbar-left">
+            <div id="start-trigger" onclick="PortalOS.toggleStartMenu()">
+                <svg viewBox="0 0 88 88"><path d="M0,12.4L35.7,7.3V42.9H0V12.4z M0,47.5h35.7v35.6L0,78V47.5z M40.1,6.7L88,0v42.9H40.1V6.7z M40.1,47.5H88V88l-47.9-6.7V47.5z"/></svg>
+            </div>
+        </div>
+
+        <div class="system-tray">
+            <div class="clock-stack">
+                <div id="tray-time">12:00 PM</div>
+                <div id="tray-date" style="font-size: 10px;">1/1/2024</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    /**
+     * ================================================================
+     * 7. JAVASCRIPT SYSTEM ENGINE (LINES 511-650)
+     * ================================================================
+     */
+    const PortalOS = {
+        storageKey: 'win10_nz_portal_data',
+        links: JSON.parse(localStorage.getItem('win10_nz_portal_data')) || [],
+        deleteActive: false,
+        
+        // Sounds
+        audio: {
+            open: new Audio('https://www.soundjay.com'),
+            click: new Audio('https://www.soundjay.com'),
+            start: new Audio('https://www.soundjay.com'),
+            delete: new Audio('https://www.soundjay.com')
+        },
+
+        init() {
+            this.syncClock();
+            setInterval(() => this.syncClock(), 1000);
+            this.render();
+            console.log("Portal Engine Loaded: " + this.links.length + " links found.");
+        },
+
+        syncClock() {
+            const dateObj = new Date();
+            document.getElementById('tray-time').innerText = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('tray-date').innerText = dateObj.toLocaleDateString();
+        },
+
+        toggleStartMenu() {
+            const menu = document.getElementById('portal-start-menu');
+            const isShown = menu.style.display === 'flex';
+            
+            if (!isShown) {
+                this.audio.start.play();
+                menu.style.display = 'flex';
+            } else {
+                menu.style.display = 'none';
+            }
+        },
+
+        createLink() {
+            const title = prompt("Enter Website Name (e.g. YouTube):");
+            if (!title) return;
+
+            let path = prompt("Enter Address (e.g. youtube.com):");
+            if (!path) return;
+
+            // Automation: Fix URL without https
+            if (!path.includes('://')) {
+                path = 'https://' + path;
+            }
+
+            this.links.push({ title, path });
+            this.persist();
+            this.render();
+            this.audio.click.play();
+        },
+
+        purgeAll() {
+            if (confirm("Permanently wipe all website links?")) {
+                this.links = [];
+                this.persist();
+                this.render();
+                this.audio.delete.play();
+            }
+        },
+
+        toggleDeleteMode() {
+            this.deleteActive = !this.deleteActive;
+            const text = document.getElementById('del-text');
+            const grid = document.getElementById('website-grid');
+            
+            if (this.deleteActive) {
+                text.innerText = "3. Delete Mode: ON";
+                text.style.color = "#ff4d4d";
+                grid.classList.add('is-deleting');
+            } else {
+                text.innerText = "3. Delete Mode: OFF";
+                text.style.color = "white";
+                grid.classList.remove('is-deleting');
+            }
+            this.audio.click.play();
+        },
+
+        showList() {
+            this.render();
+            alert("Loaded " + this.links.length + " website portals.");
+        },
+
+        persist() {
+            localStorage.setItem(this.storageKey, JSON.stringify(this.links));
+        },
+
+        render() {
+            const grid = document.getElementById('website-grid');
+            grid.innerHTML = '';
+
+            this.links.forEach((link, idx) => {
+                const tile = document.createElement('div');
+                tile.className = 'portal-tile';
+                tile.innerHTML = `
+                    <div class="tile-graphic">🌐</div>
+                    <div class="tile-caption">${link.title}</div>
+                    ${this.deleteActive ? '<div class="delete-overlay">×</div>' : ''}
+                `;
+
+                tile.onclick = (e) => {
+                    if (this.deleteActive) {
+                        this.links.splice(idx, 1);
+                        this.persist();
+                        this.render();
+                        this.audio.delete.play();
+                    } else {
+                        this.audio.open.play();
+                        // Open in new tab after slight delay for sound
+                        setTimeout(() => window.open(link.path, '_blank'), 150);
+                    }
+                };
+
+                grid.appendChild(tile);
+            });
+        }
+    };
+
+    // Initialize System
+    PortalOS.init();
+
+    // Close menu when clicking desktop area
+    document.getElementById('desktop-environment').addEventListener('mousedown', (e) => {
+        if (e.target.id === 'desktop-environment') {
+            document.getElementById('portal-start-menu').style.display = 'none';
+        }
+    });
+</script>
+</body>
+</html>
